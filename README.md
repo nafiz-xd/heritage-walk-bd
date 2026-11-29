@@ -1,12 +1,12 @@
 # Heritage Walk Bangladesh
 
-A planner for 40 heritage sites across Bangladesh's 8 divisions — with a map, search, division filters and a tool to plan your own walking route. A single file (`index.html`), runs directly from main/root on GitHub Pages.
+A planner for 60 heritage sites across Bangladesh's 8 divisions — with a map, search, division filters and a tool to plan your own walking route. A single file (`index.html`), runs directly from main/root on GitHub Pages.
 
 Live demo: https://nafiz-xd.github.io/heritage-walk-bd/
 
 ## What's in it
 
-- **40 sites, 8 divisions** — Dhaka, Chattogram, Khulna, Rajshahi, Barishal, Sylhet, Rangpur, Mymensingh; 5 in each division. The 3 UNESCO World Heritage sites (Somapura Mahavihara, Sixty Dome Mosque, Sundarbans) are marked with badges.
+- **60 sites, 8 divisions** — Dhaka, Chattogram, Khulna, Rajshahi, Barishal, Sylhet, Rangpur, Mymensingh; 7–8 in each division. The 3 UNESCO World Heritage sites (Somapura Mahavihara, Sixty Dome Mosque, Sundarbans) are marked with badges.
 - **Map (Leaflet + OpenStreetMap)** — markers from each site's real coordinates. Chosen sites show as numbered pins.
 - **Places near me** — uses the browser's geolocation API to sort sites by distance. If permission is off, it shows a polite message like Bus Finder (asks you to open it in Safari/Chrome if you opened it inside Facebook).
 - **Walking route** — pick 2 or more sites and it draws an animated route on the map; the order is arranged by nearest neighbour to keep backtracking low. Shows total distance (haversine) and estimated walking time. The list is kept in localStorage.
@@ -33,4 +33,4 @@ Open `index.html` in a browser (the map tiles and fonts need the internet). GitH
 
 ## Sources
 
-Data: 40 sites, researched 2026-11-29 — verified from Wikipedia, UNESCO World Heritage Centre, Bangladesh Tourism Board, Banglapedia and travel guides.
+Data: 60 sites, researched 2026-11-29 — verified from Wikipedia, UNESCO World Heritage Centre, Bangladesh Tourism Board, Banglapedia and travel guides.
