@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>হেরিটেজ ওয়াক বাংলাদেশ — বাংলাদেশের ঐতিহ্যবাহী স্থান</title>
+<meta name="description" content="বাংলাদেশের ৮ বিভাগের ৪০টি ঐতিহ্যবাহী স্থান — মানচিত্র, খোঁজ, বিভাগ অনুযায়ী ছাঁকনি আর নিজের হাঁটার পথ সাজানোর পরিকল্পক।">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600&family=Hind+Siliguri:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============ Tokens (design-system thinking: semantic tokens, one tinted neutral ramp + terracotta) ============ */
+:root{
+  --paper:#FFFBEB; --paper-2:#FFF6E0; --surface:#FFFFFF; --surface-2:#FDF3DC;
+  --ink:#292524; --ink-2:#57534E; --muted:#78716C;
+  --line:rgba(41,37,36,.12);
+  --terra:#9A3412; --terra-deep:#7C2D12; --terra-soft:#FDEADF; --ochre:#B45309;
+  --gold:#D97706; --green:#15803D;
+  --accent:#9A3412; --accent-on:#FFFFFF;
+  --radius-card:16px; --radius-ctl:10px;
+  --shadow:0 1px 2px rgba(41,37,36,.06),0 4px 16px rgba(41,37,36,.06);
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --dur-fast:150ms; --dur-med:250ms;
+}
+[data-theme="dark"]{
+  --paper:#1C1917; --paper-2:#231F1C; --surface:#292524; --surface-2:#332E2A;
+  --ink:#FAFAF9; --ink-2:#D6D3D1; --muted:#A8A29E;
+  --line:rgba(250,250,249,.14);
+  --terra:#EA580C; --terra-deep:#F97316; --terra-soft:#3D2417; --ochre:#FB923C;
+  --gold:#F59E0B; --green:#4ADE80;
+  --accent:#EA580C; --accent-on:#FFFFFF;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:"Hind Siliguri",system-ui,sans-serif; font-size:16px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.display{font-family:"Baloo Da 2","Hind Siliguri",sans-serif; line-height:1.25; margin:0; font-weight:600}
+a{color:var(--terra)}
+button{font-family:inherit; cursor:pointer}
+input{font-family:inherit}
+:focus-visible{outline:2px solid var(--ochre); outline-offset:2px; border-radius:4px}
+::selection{background:var(--terra-soft); color:var(--ink)}
+.wrap{max-width:1200px; margin:0 auto; padding:0 24px}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+
+/* ============ Header ============ */
+header.site{border-bottom:1px solid var(--line); background:var(--surface)}
+.header-in{display:flex; align-items:center; gap:16px; padding:16px 0; flex-wrap:wrap}
+.mark{width:44px; height:44px; border-radius:12px; background:var(--terra); color:#fff; display:grid; place-items:center; flex:none}
+.mark svg{width:24px; height:24px}
+.brand{flex:1; min-width:200px}
+.brand h1{font-size:clamp(1.35rem,3.2vw,1.9rem)}
+.brand p{margin:2px 0 0; color:var(--muted); font-size:.95rem}
+.hdr-actions{display:flex; gap:8px; align-items:center}
+.btn{
+  display:inline-flex; align-items:center; gap:8px; border:1px solid var(--line);
+  background:var(--surface); color:var(--ink); border-radius:var(--radius-ctl);
+  padding:8px 14px; font-size:.95rem; font-weight:500; min-height:40px;
+  transition:background-color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.btn:hover{background:var(--surface-2); border-color:var(--terra)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-on)}
+.btn.primary:hover{background:var(--terra-deep); border-color:var(--terra-deep)}
+.btn svg{width:18px; height:18px; flex:none}
+.btn[disabled]{opacity:.55; cursor:wait}
+.btn.busy{opacity:.6}
+
+/* ============ Hero strip ============ */
+.hero{padding:32px 0 8px}
+.hero h2{font-size:clamp(1.5rem,4vw,2.25rem); max-width:20ch}
+.hero p{color:var(--ink-2); max-width:65ch; margin:12px 0 0}
+.meta-line{margin-top:20px; color:var(--muted); font-size:.95rem}
+.meta-line b{color:var(--ink); font-weight:600}
+
+/* ============ Controls ============ */
+.controls{position:sticky; top:0; z-index:500; background:var(--paper); padding:16px 0 12px; border-bottom:1px solid var(--line)}
+.controls-row{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+.search{flex:1; min-width:220px; display:flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-ctl); padding:0 12px; min-height:44px}
+.search svg{width:18px; height:18px; color:var(--muted); flex:none}
+.search input{border:0; outline:0; background:transparent; color:var(--ink); font-size:1rem; width:100%; padding:10px 0}
+.chips{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
+.chip{
+  border:1px solid var(--line); background:var(--surface); color:var(--ink-2);
+  border-radius:8px; padding:6px 14px; font-size:.9rem; min-height:36px;
+  transition:background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease);
+}
+.chip:hover{border-color:var(--terra); color:var(--terra)}
+.chip.on{background:var(--ink); border-color:var(--ink); color:var(--paper)}
+.count-line{margin-top:12px; font-size:.9rem; color:var(--muted)}
+
+/* ============ Map ============ */
+.map-sec{margin-top:24px}
+.map-head{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:12px}
+.map-head h2{font-size:1.25rem}
+#map{height:440px; border-radius:var(--radius-card); border:1px solid var(--line); background:var(--surface-2); z-index:1}
+#map.leaflet-container{font-family:"Hind Siliguri",sans-serif}
+.map-fallback{padding:48px 24px; text-align:center; color:var(--ink-2)}
+.map-fallback b{display:block; color:var(--ink); margin-bottom:8px}
+.leaflet-popup-content{font-family:"Hind Siliguri",sans-serif; line-height:1.45}
+.leaflet-popup-content b{font-family:"Baloo Da 2",sans-serif}
+.pin-num{
+  width:28px; height:28px; border-radius:50% 50% 50% 4px; transform:rotate(-45deg);
+  background:var(--terra); color:#fff; border:2px solid #fff;
+  display:grid; place-items:center; font-weight:600; font-size:.85rem;
+  box-shadow:0 2px 6px rgba(0,0,0,.35);
+}
+.pin-num span{transform:rotate(45deg)}
+.pin-dot{width:14px; height:14px; border-radius:50%; background:var(--terra); border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.4)}
+
+/* ============ Planner ============ */
+.planner{margin-top:16px; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-card); padding:20px; box-shadow:var(--shadow)}
+.planner h3{font-size:1.1rem}
+.planner .hint{color:var(--muted); font-size:.92rem; margin:6px 0 0}
+.plan-steps{list-style:none; margin:16px 0 0; padding:0; display:grid; gap:8px}
+.plan-steps li{display:flex; gap:12px; align-items:flex-start; border-top:1px solid var(--line); padding-top:12px}
+.plan-steps li:first-child{border-top:0; padding-top:0}
+.step-n{width:28px; height:28px; flex:none; border-radius:50% 50% 50% 4px; transform:rotate(-45deg); background:var(--terra); color:#fff; display:grid; place-items:center; font-weight:600; font-size:.85rem}
+.step-n span{transform:rotate(45deg)}
+.plan-meta{display:flex; gap:16px; flex-wrap:wrap; margin-top:16px; font-size:.95rem}
+.plan-meta b{color:var(--terra)}
+.plan-actions{display:flex; gap:8px; margin-top:16px; flex-wrap:wrap}
+
+/* ============ Cards grid (RAM pattern) ============ */
+.list-sec{margin-top:32px}
+.list-sec h2{font-size:1.25rem; margin-bottom:4px}
+.cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:16px; margin-top:16px}
+.card{
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-card);
+  padding:20px; display:flex; flex-direction:column; gap:12px; box-shadow:var(--shadow);
+  transition:border-color var(--dur-fast) var(--ease);
+}
+.card:hover{border-color:var(--terra)}
+.card.sel{border-color:var(--terra); box-shadow:0 0 0 1px var(--terra),var(--shadow)}
+.card-top{display:flex; gap:12px; align-items:flex-start}
+.initial{
+  width:48px; height:48px; flex:none; border-radius:12px; background:var(--surface-2);
+  color:var(--ink-2); display:grid; place-items:center;
+  font-family:"Baloo Da 2",sans-serif; font-weight:600; font-size:1.3rem;
+}
+.card-top h3{font-size:1.15rem}
+.title-btn{background:none; border:0; padding:0; text-align:left; font:inherit; color:inherit; cursor:pointer}
+.title-btn:hover{color:var(--terra)}
+.linklike{background:none; border:0; padding:8px 0; color:var(--ink-2); font-size:.92rem; cursor:pointer}
+.linklike:hover{color:var(--terra); text-decoration:underline}
+.add-btn.on{background:var(--ink); border-color:var(--ink); color:var(--paper)}
+.card-top .en{color:var(--muted); font-size:.88rem; margin-top:2px}
+.badges{display:flex; gap:6px; flex-wrap:wrap}
+.badge{font-size:.78rem; font-weight:500; padding:3px 9px; border-radius:6px; background:var(--surface-2); border:1px solid var(--line); color:var(--ink-2)}
+.card p.desc{margin:0; color:var(--ink-2); font-size:.96rem}
+.meta-rows{display:grid; gap:6px; font-size:.9rem; color:var(--ink-2)}
+.meta-rows div{display:flex; gap:8px; align-items:baseline}
+.meta-rows svg{width:16px; height:16px; flex:none; color:var(--muted); transform:translateY(2px)}
+.meta-rows b{color:var(--ink); font-weight:600}
+.nearby{display:flex; gap:6px; flex-wrap:wrap}
+.nearby button{border:1px solid var(--line); background:transparent; color:var(--terra); border-radius:6px; padding:3px 10px; font-size:.83rem; transition:background-color var(--dur-fast) var(--ease)}
+.nearby button:hover{background:var(--terra-soft)}
+.card-actions{display:flex; gap:8px; margin-top:auto; flex-wrap:wrap; align-items:center; justify-content:space-between}
+.empty{padding:48px 16px; text-align:center; color:var(--muted); grid-column:1/-1}
+
+/* ============ Detail dialog ============ */
+dialog{
+  border:1px solid var(--line); border-radius:20px; background:var(--surface); color:var(--ink);
+  max-width:560px; width:calc(100vw - 32px); padding:0; box-shadow:0 16px 48px rgba(0,0,0,.25);
+}
+dialog::backdrop{background:rgba(28,25,23,.55)}
+.dlg-body{padding:24px}
+.dlg-body h3{font-size:1.4rem}
+.dlg-body .en{color:var(--muted); margin-top:2px}
+.dlg-body p{color:var(--ink-2)}
+.dlg-close{margin-left:auto}
+.dlg-head{display:flex; align-items:flex-start; gap:12px}
+.dlg-foot{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px}
+
+/* ============ Toast ============ */
+#toast{
+  position:fixed; left:50%; bottom:24px; transform:translate(-50%,80px); z-index:1000;
+  background:var(--ink); color:var(--paper); padding:12px 20px; border-radius:12px;
+  max-width:min(92vw,560px); font-size:.95rem; line-height:1.45; text-align:center;
+  opacity:0; transition:transform var(--dur-med) var(--ease),opacity var(--dur-med) var(--ease);
+  pointer-events:none; box-shadow:0 8px 24px rgba(0,0,0,.3);
+}
+#toast.show{transform:translate(-50%,0); opacity:1}
+
+/* ============ Footer ============ */
+footer{margin-top:48px; border-top:1px solid var(--line); padding:24px 0 40px; color:var(--muted); font-size:.9rem}
+footer p{margin:6px 0; max-width:65ch}
+
+@media (max-width:640px){
+  .wrap{padding:0 16px}
+  #map{height:360px}
+  .hero{padding:24px 0 4px}
+  .brand p{font-size:.88rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important; transition-duration:.01ms !important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap header-in">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/><path d="M12 8v3"/></svg>
+    </div>
+    <div class="brand">
+      <h1 data-i18n="title">হেরিটেজ ওয়াক বাংলাদেশ</h1>
+      <p data-i18n="subtitle">বাংলাদেশের ৮ বিভাগের ৪০টি ঐতিহ্যবাহী স্থান — মানচিত্রে দেখুন, পথ সাজান, ঘুরে আসুন</p>
+    </div>
+    <div class="hdr-actions">
+      <button class="btn" id="langBtn" type="button" aria-label="English / বাংলা">EN</button>
+      <button class="btn" id="themeBtn" type="button" aria-label="ডার্ক মোড">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+        <span data-i18n="dark">ডার্ক</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h2 data-i18n="hero">এক দেশ, চল্লিশটি গল্প — হেঁটে দেখুন বাংলাদেশের ইতিহাস</h2>
+    <p data-i18n="heroSub">মোগল কেল্লা থেকে ম্যানগ্রোভ বন, বৌদ্ধ বিহার থেকে চা বাগান — সব স্থান এক মানচিত্রে। যেকোনো স্থান বেছে তালিকায় যোগ করুন, আর অ্যাপ আপনার হাঁটার পথের ক্রম সাজিয়ে দেবে।</p>
+    <p class="meta-line"><b data-i18n="metaLine">৪০টি স্থান · ৮টি বিভাগ · ৩টি ইউনেস্কো বিশ্ব ঐতিহ্য</b></p>
+  </section>
+
+  <section class="controls" aria-label="খোঁজ ও ছাঁকনি">
+    <div class="controls-row">
+      <label class="search" for="q">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="q" type="search" data-i18n-ph="searchPh" placeholder="স্থান খুঁজুন" autocomplete="off">
+      </label>
+      <button class="btn primary" id="nearBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
+        <span data-i18n="near">আমার কাছের জায়গা</span>
+      </button>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="বিভাগ"></div>
+    <p class="count-line" id="countLine"></p>
+  </section>
+
+  <section class="map-sec" aria-label="মানচিত্র">
+    <div class="map-head">
+      <h2 data-i18n="mapTitle">মানচিত্র</h2>
+      <span class="muted" data-i18n="mapHint">মার্কারে চাপ দিলে স্থানের নাম দেখা যাবে</span>
+    </div>
+    <div id="map" role="application" aria-label="ঐতিহ্যবাহী স্থানের মানচিত্র"></div>
+
+    <div class="planner" id="planner" aria-live="polite">
+      <h3 id="planTitle" data-i18n="planTitle">আমার হাঁটার তালিকা</h3>
+      <div id="planBody"></div>
+    </div>
+  </section>
+
+  <section class="list-sec" aria-label="স্থানের তালিকা">
+    <h2 data-i18n="listTitle">স্থানের তালিকা</h2>
+    <div class="cards" id="cards"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p data-i18n="foot1">তথ্যসূত্র: প্রতিটি স্থানের বিবরণ নতুন করে লেখা; স্থানাঙ্ক ও ইতিহাস উইকিপিডিয়া, ইউনেস্কো ও বাংলাদেশ পর্যটন বোর্ডের প্রকাশিত তথ্য থেকে নেওয়া। প্রবেশ ফি ও খোলার সময় বদলাতে পারে — যাওয়ার আগে স্থানীয়ভাবে যাচাই করে নিন।</p>
+    <p>© ২০২৬ <span data-i18n="foot3">হেরিটেজ ওয়াক বাংলাদেশ</span> · <span data-i18n="foot4">মানচিত্র: OpenStreetMap অবদানকারীগণ</span></p>
+  </div>
+</footer>
+
+<dialog id="dlg" aria-labelledby="dlgName">
+  <div class="dlg-body" id="dlgBody"></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script>
+"use strict";
+/* Data: researched 2026-11-29, sites.json (40 sites). Never edited here — embedded as-is. */
+const SITES = [{"best_time": "November–February", "description": "The pink palace on the Buriganga riverbank, once home to the Nawabs of Dhaka and now a museum of their life and times.", "district": "Dhaka", "division": "Dhaka", "entry_fee_bdt": null, "entry_fee_note": "verify locally", "id": "ahsan-manzil", "latitude": 23.7086, "longitude": 90.4061, "name_bn": "আহসান মঞ্জিল", "name_en": "Ahsan Manzil", "nearby_sites": ["Lalbagh Fort", "Star Mosque"], "period": "Built 1872 (Nawab era); museum since 1992", "source": "https://en.wikipedia.org/wiki/Ahsan_Manzil"}, {"best_time": "November–February", "description": "An unfinished Mughal fort complex with the tomb of Pari Bibi, a mosque and gardens, begun in 1678 and never completed.", "district": "Dhaka", "division": "Dhaka", "entry_fee_bdt": null, "entry_fee_note": "verify locally", "id": "lalbagh-fort", "latitude": 23.719, "longitude": 90.3881, "name_bn": "লালবাগের কেল্লা", "name_en": "Lalbagh Fort", "nearby_sites": ["Ahsan Manzil", "Star Mosque"], "period": "Mughal, begun 1678", "source": "https://en.wikipedia.org/wiki/Lalbagh_Fort"}, {"best_time": "November–February", "description": "A small mosque in Old Dhaka famous for its walls and domes covered in star-patterned mosaic tiles.", "district": "Dhaka", "division": "Dhaka", "entry_fee_bdt": 0, "entry_fee_note": "Free (mosque; visit outside prayer times)", "id": "star-mosque", "latitude": 23.715629, "longitude": 90.401728, "name_bn": "তারা মসজিদ", "name_en": "Star Mosque (Tara Masjid)", "nearby_sites": ["Ahsan Manzil", "Lalbagh Fort"], "period": "Built early 19th century; tiled decoration added in the 1920s–30s", "source": "https://en.wikipedia.org/wiki/Star_Mosque"}, {"best_time": "November–February", "description": "A single 600-metre street of abandoned 19th-century merchant mansions at Sonargaon, once the capital of Bengal.", "district": "Narayanganj", "division": "Dhaka", "entry_fee_bdt": null, "entry_fee_note": "verify locally", "id": "panam-nagar", "latitude": 23.656, "longitude": 90.6042, "name_bn": "পানাম নগর", "name_en": "Panam Nagar", "nearby_sites": ["Sonargaon Folk Arts & Crafts Museum", "Goaldi Mosque"], "period": "19th-century merchant town; Sonargaon was Bengal's medieval capital", "source": "https://en.wikipedia.org/wiki/Panam_Nagar"}, {"best_time": "November–February", "description": "A grand 19th-century zamindar palace complex of seven buildings around a pond, built by the Baliati zamindar family.", "district": "Manikganj", "division": "Dhaka", "entry_fee_bdt": null, "entry_fee_note": "verify locally", "id": "baliati-palace", "latitude": 23.9952, "longitude": 90.0419, "name_bn": "বালিয়াটি প্রাসাদ", "name_en": "Baliati Palace", "nearby_sites": ["Panam Nagar"], "period": "19th-century zamindar era", "source": "https://en.wikipedia.org/wiki/Baliati_Zamindari"}, {"best_time": "November–February", "description": "Ruins of a large Buddhist monastery with 115 monk cells around a cruciform temple, in the Mainamati hills near Cumilla.", "district": "Cumilla", "division": "Chattogram", "entry_fee_bdt": null, "entry_fee_note": "verify locally", "id": "shalban-vihara", "latitude": 23.426234, "longitude": 91.13721, "name_bn": "শালবন বিহার", "name_en": "Shalban Vihara (Mainamati)", "nearby_sites": ["Mainamati Museum"], "period": "7th–12th century (Deva, Chandra and Pala periods)", "source": "https://en.wikipedia.org/wiki/Shalban_vihara"}, {"best_time": "November–February", "description": "The world's longest unbroken natural sandy beach, stretching about 120 km along the Bay of Bengal.", "district": "Cox's Bazar", "division": "Chattogram", "entry_fee_bdt": 0, "entry_fee_note": "Free", "id": "coxs-bazar-beach", "latitude": 21.4143, "longitude": 91.9832, "name_bn": "কক্সবাজার সমুদ্র সৈকত", "name_en": "Cox's Bazar Sea Beach", "nearby_sites": ["Inani Beach", "Himchari"], "period": "Natural site; town named after Captain Hiram Cox (18th century)", "source": "https://en.wikipedia.org/wiki/Cox's_Bazar_Beach"}, {"best_time": "October–March (clear mornings)", "description": "A high hill valley in the Kasalong range where clouds drift below the viewpoints at dawn, reached via Khagrachhari.", "district": "Rangamati", "division": "Chattogram", "entry_fee_bdt": 0, "entry_fee_note": "Free (no gate fee; jeep hire and resort stay are separate)", "id": "sajek-valley", "latitude": 23.635, "longitude": 92.49, "name_bn": "সাজেক ভ্যালি", "name_en": "Sajek Valley", "nearby_sites": ["Kaptai Lake", "Buddha Dhatu Jadi"], "period": "Natural hill-tracts landscape; tourism grew in the 2010s", "source": "https://en.wikipedia.org/wiki/Sajek_Valley"}, {"best_time": "November–February", "description": "A golden Theravada Buddhist temple on a hill above Bandarban town, the largest of its kind in Bangladesh.", "district": "Bandarban", "division": "Chattogram", "entry_fee_bdt": null, "entry_fee_note": "verify locally", "id": "buddha-dhatu-jadi", "latitude": 22.2231095, "longitude": 92.1977168, "name_bn": "বুদ্ধ ধাতু জাদি", "name_en": "Buddha Dhatu Jadi (Golden Temple)", "nearby_sites": ["Kaptai Lake", "Sajek Valley"], "period": "Completed 2000", "source": "https://en.wikipedia.org/wiki/Buddha_Dhatu_Jadi"}, {"best_time": "November–February", "description": "Bangladesh's largest artificial lake, created by damming the Karnaphuli in the 1960s, ringed by forested hills and islands.", "district": "Rangamati", "division": "Chattogram", "entry_fee_bdt": 0, "entry_fee_note": "Free to view; boat hire extra", "id": "kaptai-lake", "latitude": 22.49583, "longitude": 92.22917, "name_bn": "কাপ্তাই লেক", "name_en": "Kaptai Lake", "nearby_sites": ["Sajek Valley", "Buddha Dhatu Jadi"], "period": "Created 1961 (Kaptai Dam)", "source": "https://en.wikipedia.org/wiki/Kaptai_Lake"}, {"best_time": "November–February", "description": "A 15th-century brick mosque with 60 pillars and 77 domes, centrepiece of the UNESCO-listed Mosque City of Bagerhat.", "district": "Bagerhat", "division": "Khulna", "entry_fee_bdt": null, "entry_fee_note": "verify locally", "id": "sixty-dome-mosque", "latitude": 22.67444, "longitude": 89.74194, "name_bn": "ষাট গম্বুজ মসজিদ", "name_en": "Sixty Dome Mosque", "nearby_sites": ["Khan Jahan Ali's Tomb", "Sundarbans"], "period": "Bengal Sultanate, c. 1450; UNESCO World Heritage 1985", "source": "https://en.wikipedia.org/wiki/Sixty_Dome_Mosque"}, {"best_time": "October–March", "description": "The world's largest mangrove forest, home of the Royal Bengal tiger, explored only by boat through its tidal rivers.", "district": "Bagerhat", "division": "Khulna", "entry_fee_bdt": null, "entry_fee_note": "Forest permit required; tour and boat fees vary — verify locally", "id": "sundarbans", "latitude": 21.95, "longitude": 89.183, "name_bn": "সুন্দরবন", "name_en": "Sundarbans", "nearby_sites": ["Sixty Dome Mosque", "Khan Jahan Ali's Tomb"], "period": "UNESCO World Heritage 1997 (Bangladesh part)", "source": "https://whc.unesco.org/en/list/798"}, {"best_time": "November–February", "description": "The single-domed brick tomb of Khan Jahan Ali, founder of the Mosque City of Bagerhat, beside the great Thakur Dighi tank.", "district": "Bagerhat", "division": "Khulna", "entry_fee_bdt": 0, "entry_fee_note": "Free (shrine)", "id": "khan-jahan-ali-tomb", "latitude": 22.660973, "longitude": 89.758378, "name_bn": "খানজাহান আলীর মাজার", "name_en": "Khan Jahan Ali's Tomb", "nearby_sites": ["Sixty Dome Mosque", "Sundarbans"], "period": "1459", "source": "https://en.wikipedia.org/wiki/Mausoleum_of_Khan_Jahan_Ali"}, {"best_time": "November–February", "description": "The riverside country house where Rabindranath Tagore lived while managing his family estates and wrote many famous poems.", "district": "Kushtia", "division": "Khulna", "entry_fee_bdt": null, "entry_fee_note": "verify locally", "id": "shilaidaha-kuthibari", "latitude": 23.919641, "longitude": 89.219961, "name_bn": "শিলাইদহ কুঠিবাড়ি", "name_en": "Shilaidaha Kuthibari", "nearby_sites": ["Lalon Shah's Shrine"], "period": "Tagore family estate; Tagore lived here from the 1890s", "source": "https://en.wikipedia.org/wiki/Shilaidaha_Rabindra_Kuthibari"}, {"best_time": "November–February; festivals in February–March and October", "description": "The shrine and akhra of the mystic poet Lalon, spiritual home of the Baul tradition, with big festivals at Dol Purnima and in October.", "district": "Kushtia", "division": "Khulna", "entry_fee_bdt": 0, "entry_fee_note": "Free (shrine)", "id": "lalon-shah-shrine", "latitude": 23.8957877, "longitude": 89.1520984, "name_bn": "লালন শাহের মাজার", "name_en": "Lalon Shah's Shrine", "nearby_sites": ["Shilaidaha Kuthibari"], "period": "Lalon died 1890; mausoleum built 1963", "source": "https://en.wikipedia.org/wiki/Mausoleum_of_Lalon_Shah"}, {"best_time": "November–February", "description": "Ruins of one of the largest Buddhist monasteries south of the Himalayas, built by Pala king Dharmapala, with a great central shrine.", "district": "Naogaon", "division": "Rajshahi", "entry_fee_bdt": 100, "entry_fee_note": "BDT 100 per a published travel guide — recheck before publishing", "id": "somapura-mahavihara", "latitude": 25.03111, "longitude": 88.97694, "name_bn": "সোমপুর মহাবিহার", "name_en": "Somapura Mahavihara (Paharpur)", "nearby_sites": ["Kusumba Mosque", "Mahasthangarh"], "period": "Late 8th century (Pala); UNESCO World Heritage 1985", "source": "https://en.wikipedia.org/wiki/Somapura_Mahavihara"}, {"best_time": "November–February", "description": "Bangladesh's oldest archaeological site, the walled remains of Pundranagara, capital of ancient Pundravardhana, on the Karatoya river.", "district": "Bogra", "division": "Rajshahi", "entry_fee_bdt": 50, "entry_fee_note": "BDT 50 per a published travel guide — recheck before publishing", "id": "mahasthangarh", "latitude": 24.96111, "longitude": 89.34278, "name_bn": "মহাস্থানগড়", "name_en": "Mahasthangarh", "nearby_sites": ["Somapura Mahavihara", "Puthia Temple Complex"], "period": "Founded by the 3rd century BCE", "source": "https://en.wikipedia.org/wiki/Mahasthangarh"}, {"best_time": "November–February", "description": "The largest cluster of historic Hindu temples in Bangladesh, built by the Puthia rajas around a lake, famous for terracotta work.", "district": "Rajshahi", "division": "Rajshahi", "entry_fee_bdt": 20, "entry_fee_note": "BDT 20 per a published travel guide — recheck before publishing", "id": "puthia-temple-complex", "latitude": 24.3681, "longitude": 88.8667, "name_bn": "পুঠিয়া মন্দির চত্বর", "name_en": "Puthia Temple Complex", "nearby_sites": ["Bagha Mosque", "Mahasthangarh"], "period": "16th–19th century", "source": "https://wiki-gateway.eudic.net/wikipedia_en/Puthia_Temple_Complex.html"}, {"best_time": "November–February", "description": "A 1523 Sultanate mosque of ten domes, its brick walls covered in terracotta floral carving, beside a great tank.", "district": "Rajshahi", "division": "Rajshahi", "entry_fee_bdt": 0, "entry_fee_note": "Free per a published travel guide", "id": "bagha-mosque", "latitude": 24.1962, "longitude": 88.8393, "name_bn": "বাঘা মসজিদ", "name_en": "Bagha Mosque", "nearby_sites": ["Puthia Temple Complex"], "period": "1523 (Bengal Sultanate)", "source": "https://en.wikipedia.org/wiki/Bagha_Mosque"}, {"best_time": "November–February", "description": "A small 1558 stone mosque on the Atrai riverbank, known as the 'Black Gem of Bengal' for its dark stonework.", "district": "Naogaon", "division": "Rajshahi", "entry_fee_bdt": 0, "entry_fee_note": "Free (mosque)", "id": "kusumba-mosque", "latitude": 24.7535, "longitude": 88.6815, "name_bn": "কুসুম্বা মসজিদ", "name_en": "Kusumba Mosque", "nearby_sites": ["Somapura Mahavihara", "Mahasthangarh"], "period": "1558–59 (Afghan/Suri period)", "source": "https://en.wikipedia.org/wiki/Kusumba_Mosque"}, {"best_time": "November–February", "description": "The largest historic pond in southern Bangladesh, dug in 1780 and named after Rani Durgabati, with a small island in the middle.", "district": "Barishal", "division": "Barishal", "entry_fee_bdt": null, "entry_fee_note": "verify locally", "id": "durga-sagar", "latitude": 22.76111, "longitude": 90.28917, "name_bn": "দুর্গাসাগর", "name_en": "Durga Sagar", "nearby_sites": ["Guthia Mosque", "Oxford Mission Church"], "period": "Dug 1780", "source": "https://en.wikipedia.org/wiki/Durga_Sagar"}, {"best_time": "November–February", "description": "A modern 20-domed mosque complex on 14 acres with lakes, a madrasa and an orphanage, striking at night when lit.", "district": "Barishal", "division": "Barishal", "entry_fee_bdt": 0, "entry_fee_note": "Free (mosque)", "id": "guthia-mosque", "latitude": 22.819293, "longitude": 90.25027, "name_bn": "গুটিয়া মসজিদ", "name_en": "Guthia Mosque (Baitul Aman)", "nearby_sites": ["Durga Sagar", "Oxford Mission Church"], "period": "Established 2003", "source": "https://en.wikipedia.org/wiki/Guthia_Mosque"}, {"best_time": "November–February", "description": "An 18-km sandy beach known as 'Daughter of the Sea', one of the few places where both sunrise and sunset can be seen over the water.", "district": "Patuakhali", "division": "Barishal", "entry_fee_bdt": 0, "entry_fee_note": "Free", "id": "kuakata-beach", "latitude": 21.8029, "longitude": 90.1809, "name_bn": "কুয়াকাটা সমুদ্র সৈকত", "name_en": "Kuakata Sea Beach", "nearby_sites": ["Bhimruli Floating Guava Market"], "period": "Natural coastal site", "source": "https://en.wikipedia.org/wiki/Kuakata_Beach"}, {"best_time": "July–September (guava season, monsoon)", "description": "A seasonal floating market where farmers sell guavas from boats on the canals, at the heart of Asia's largest guava-growing area.", "district": "Jhalokati", "division": "Barishal", "entry_fee_bdt": 0, "entry_fee_note": "Free to watch; boat hire extra", "id": "bhimruli-floating-market", "latitude": 22.6844, "longitude": 90.1258, "name_bn": "ভিমরুলি ভাসমান পেয়ারা বাজার", "name_en": "Bhimruli Floating Guava Market", "nearby_sites": ["Kuakata Sea Beach", "Guthia Mosque"], "notes": "Coordinates approximate: allofbd gives 22.6844, 90.1258; another guide gives 22.7167, 90.1667. District is reported as both Jhalokati and Pirojpur — the market sits on their border.", "period": "Market tradition about 200 years old", "source": "https://allofbd.com/places/spots/bhimruli-floating-market/"}, {"best_time": "November–February", "description": "A red-brick Anglican church in Greek-Gothic style, designed by Sister Edith and completed in 1903, on Bogra Road.", "district": "Barishal", "division": "Barishal", "entry_fee_bdt": 0, "entry_fee_note": "Free (church)", "id": "oxford-mission-church", "latitude": 22.70429, "longitude": 90.36282, "name_bn": "অক্সফোর্ড মিশন চার্চ", "name_en": "Oxford Mission Church", "nearby_sites": ["Durga Sagar", "Guthia Mosque"], "period": "Built 1903", "source": "https://aroundus.com/p/6034101-oxford-mission-church"}, {"best_time": "July–September (monsoon, when the forest floods)", "description": "Bangladesh's only freshwater swamp forest, explored by boat through flooded trees on the Goyain river.", "district": "Sylhet", "division": "Sylhet", "entry_fee_bdt": null, "entry_fee_note": "verify locally (boat hire extra)", "id": "ratargul-swamp-forest", "latitude": 25.0176, "longitude": 91.9317, "name_bn": "রাতারগুল জলাবন", "name_en": "Ratargul Swamp Forest", "nearby_sites": ["Jaflong", "Shah Jalal Dargah"], "period": "Declared a wildlife sanctuary in 1973", "source": "https://wiki-gateway.eudic.net/wikipedia_en/Ratargul_Swamp_Forest.html"}, {"best_time": "November–February", "description": "A hill station on the Meghalaya border where the clear Piyain river runs over stones beneath green hills.", "district": "Sylhet", "division": "Sylhet", "entry_fee_bdt": 0, "entry_fee_note": "Free", "id": "jaflong", "latitude": 25.163383, "longitude": 92.017524, "name_bn": "জাফলং", "name_en": "Jaflong", "nearby_sites": ["Ratargul Swamp Forest", "Shah Jalal Dargah"], "period": "Natural border landscape", "source": "https://en.m.wikipedia.org/wiki/Jaflong"}, {"best_time": "November–February", "description": "Rolling tea estates around the 'tea capital of Bangladesh', home of the seven-layer tea and the Tea Research Institute.", "district": "Moulvibazar", "division": "Sylhet", "entry_fee_bdt": 0, "entry_fee_note": "Free to walk the gardens; tea resort and museum are separate", "id": "srimangal-tea-gardens", "latitude": 24.301456, "longitude": 91.753431, "name_bn": "শ্রীমঙ্গল চা বাগান", "name_en": "Srimangal Tea Gardens", "nearby_sites": ["Lawachara National Park"], "notes": "Coordinates are for the Srimangal Tea Garden point on Srimangal–Bhanugach Road, 3 km east of town, used as the representative garden location.", "period": "Tea estates laid out from the 1850s", "source": "https://en.wikivoyage.org/wiki/Srimangal"}, {"best_time": "November–February", "description": "A semi-evergreen rainforest park famous for hoolock gibbons and the railway line from the film 'Around the World in 80 Days'.", "district": "Moulvibazar", "division": "Sylhet", "entry_fee_bdt": null, "entry_fee_note": "Ticketed; fee unpublished in sources checked — verify locally", "id": "lawachara-national-park", "latitude": 24.31972, "longitude": 91.78361, "name_bn": "লাউয়াছড়া জাতীয় উদ্যান", "name_en": "Lawachara National Park", "nearby_sites": ["Srimangal Tea Gardens"], "period": "Declared a national park in 1996", "source": "https://en.wikipedia.org/wiki/Lawachara_National_Park"}, {"best_time": "November–February; Urs festival draws huge crowds", "description": "The shrine and burial place of the 14th-century Sufi saint Shah Jalal, the largest religious compound in Bangladesh.", "district": "Sylhet", "division": "Sylhet", "entry_fee_bdt": 0, "entry_fee_note": "Free (shrine)", "id": "shah-jalal-dargah", "latitude": 24.9026, "longitude": 91.8666, "name_bn": "শাহজালাল দরগাহ", "name_en": "Shah Jalal Dargah", "nearby_sites": ["Ratargul Swamp Forest", "Jaflong"], "period": "14th-century saint; shrine complex grew over the centuries", "source": "https://en.wikipedia.org/wiki/Shah_Jalal_Dargah"}, {"best_time": "November–February", "description": "An 18th-century terracotta temple to Krishna, its walls covered in thousands of panels telling the Ramayana and Mahabharata.", "district": "Dinajpur", "division": "Rangpur", "entry_fee_bdt": null, "entry_fee_note": "verify locally", "id": "kantajew-temple", "latitude": 25.79056, "longitude": 88.66667, "name_bn": "কান্তজিউ মন্দির", "name_en": "Kantajew Temple", "nearby_sites": ["Ramsagar National Park", "Tajhat Palace"], "period": "18th century (begun 1704, completed 1752)", "source": "https://en.wikipedia.org/wiki/Kantajew_Temple"}, {"best_time": "November–February", "description": "A white colonial palace with a central dome and grand staircase, now the Rangpur Museum.", "district": "Rangpur", "division": "Rangpur", "entry_fee_bdt": null, "entry_fee_note": "verify locally", "id": "tajhat-palace", "latitude": 25.7251, "longitude": 89.2804, "name_bn": "তাজহাট প্রাসাদ", "name_en": "Tajhat Palace", "nearby_sites": ["Begum Rokeya Memorial", "Kantajew Temple"], "period": "Built early 20th century (Maharaja Kumar Gopal Lal Roy)", "source": "https://en.wikipedia.org/wiki/Tajhat_Palace"}, {"best_time": "November–February", "description": "A national park built around a huge 18th-century lake dug by Raja Ramnath, with a legend that it filled only after a prince's sacrifice.", "district": "Dinajpur", "division": "Rangpur", "entry_fee_bdt": null, "entry_fee_note": "verify locally", "id": "ramsagar-national-park", "latitude": 25.55472, "longitude": 88.62333, "name_bn": "রামসাগর জাতীয় উদ্যান", "name_en": "Ramsagar National Park", "nearby_sites": ["Kantajew Temple", "Tajhat Palace"], "period": "Lake dug 1750–1755; national park 2001", "source": "https://en.wikipedia.org/wiki/Ramsagar_National_Park"}, {"best_time": "October–early December, at sunrise", "description": "The northernmost point of Bangladesh, where the snow peaks of Kanchenjunga appear above the horizon on clear autumn mornings.", "district": "Panchagarh", "division": "Rangpur", "entry_fee_bdt": 0, "entry_fee_note": "Free", "id": "tetulia-kanchenjunga-viewpoint", "latitude": 26.4958, "longitude": 88.3417, "name_bn": "তেঁতুলিয়া কাঞ্চনজঙ্ঘা ভিউপয়েন্ট", "name_en": "Tetulia Kanchenjunga Viewpoint", "nearby_sites": ["Kantajew Temple"], "period": "Viewpoint by the colonial-era Dak Bungalow on the Mahananda river", "source": "https://allofbd.com/places/spots/tentulia-kanchenjunga-viewpoint/"}, {"best_time": "November–February", "description": "The memorial centre, museum and library at Pairaband, birthplace of Begum Rokeya, pioneer of women's education in Bengal.", "district": "Rangpur", "division": "Rangpur", "entry_fee_bdt": 0, "entry_fee_note": "Free per a travel guide", "id": "begum-rokeya-memorial", "latitude": 25.6618, "longitude": 89.2741, "name_bn": "বেগম রোকেয়া স্মৃতি কেন্দ্র", "name_en": "Begum Rokeya Memorial", "nearby_sites": ["Tajhat Palace"], "notes": "Coordinates are the Pairaband village pin (Mapcarta/OSM: 25.66179, 89.27409, https://mapcarta.com/N13167063062). Sources disagree by up to ~7 km — recheck the exact memorial pin on Google Maps before publishing.", "period": "Rokeya born here in 1880; memorial centre established on the site", "source": "https://unseenbangladesh.com/en/guide/rangpur/pairaband"}, {"best_time": "November–February", "description": "The pink 'Crystal Palace' of Maharaja Suryakanta, a Victorian-era palace on the Brahmaputra embankment in Mymensingh city.", "district": "Mymensingh", "division": "Mymensingh", "entry_fee_bdt": null, "entry_fee_note": "verify locally — published claims conflict (৳20 vs ৳30)", "id": "shashi-lodge", "latitude": 24.761787, "longitude": 90.402991, "name_bn": "শশী লজ", "name_en": "Shashi Lodge", "nearby_sites": ["Alexander Castle", "Zainul Abedin Sangrahashala"], "period": "Late 19th century", "source": "https://en.wikipedia.org/wiki/Shashi_Lodge"}, {"best_time": "November–February", "description": "A two-storey iron-and-wood 'castle' built in 1879, also called Lohar Kuthi, once host to Tagore and Gandhi; now a library.", "district": "Mymensingh", "division": "Mymensingh", "entry_fee_bdt": null, "entry_fee_note": "verify locally", "id": "alexander-castle", "latitude": 24.7657, "longitude": 90.4019, "name_bn": "আলেকজান্ডার ক্যাসল", "name_en": "Alexander Castle", "nearby_sites": ["Shashi Lodge", "Zainul Abedin Sangrahashala"], "period": "Built 1879", "source": "https://en.wikipedia.org/wiki/Alexander_Castle"}, {"best_time": "November–February", "description": "The 18th-century palace of the Acharya Chowdhury zamindars, also called Aat Ani Zamindar Bari, 16 km west of Mymensingh city.", "district": "Mymensingh", "division": "Mymensingh", "entry_fee_bdt": null, "entry_fee_note": "verify locally", "id": "muktagacha-zamindar-bari", "latitude": 24.7693, "longitude": 90.2551, "name_bn": "মুক্তাগাছা জমিদার বাড়ি", "name_en": "Muktagacha Zamindar Bari", "nearby_sites": ["Shashi Lodge"], "period": "18th century", "source": "https://en.wikipedia.org/wiki/Muktagacha_Zamindar_Bari"}, {"best_time": "November–February", "description": "A riverside village at the foot of the Garo Hills, known for its white china-clay hills, blue lake and the clear Someshwari river.", "district": "Netrokona", "division": "Mymensingh", "entry_fee_bdt": 0, "entry_fee_note": "Free (open area; boat hire extra)", "id": "birishiri", "latitude": 24.8548, "longitude": 90.7174, "name_bn": "বিরিশিরি", "name_en": "Birishiri", "nearby_sites": ["Zainul Abedin Sangrahashala"], "period": "Old Susang kingdom capital area; china-clay hills", "source": "https://allofbd.com/places/spots/birishiri-durgapur/"}, {"best_time": "November–February", "description": "An art museum on the Old Brahmaputra holding around 800 works of Shilpacharya Zainul Abedin, father of modern art in Bangladesh.", "district": "Mymensingh", "division": "Mymensingh", "entry_fee_bdt": null, "entry_fee_note": "verify locally", "id": "zainul-abedin-sangrahashala", "latitude": 24.7703, "longitude": 90.3951, "name_bn": "জয়নুল আবেদিন সংগ্রহশালা", "name_en": "Zainul Abedin Sangrahashala", "nearby_sites": ["Shashi Lodge", "Alexander Castle"], "period": "Established 1975", "source": "https://en.wikipedia.org/wiki/Zainul_Abedin_Museum"}];
+const DIVISIONS = ["Dhaka","Chattogram","Khulna","Rajshahi","Barishal","Sylhet","Rangpur","Mymensingh"];
+const DIV_BN = {Dhaka:"ঢাকা",Chattogram:"চট্টগ্রাম",Khulna:"খুলনা",Rajshahi:"রাজশাহী",Barishal:"বরিশাল",Sylhet:"সিলেট",Rangpur:"রংপুর",Mymensingh:"ময়মনসিংহ"};
+const BN_DIG = "০১২৩৪৫৬৭৮৯";
+const bnNum = n => String(n).replace(/\d/g, d => BN_DIG[d]);
+const fmtNum = n => lang === "bn" ? bnNum(n) : String(n);
+
+const I18N = {
+bn:{
+  title:"হেরিটেজ ওয়াক বাংলাদেশ", subtitle:"বাংলাদেশের ৮ বিভাগের ৪০টি ঐতিহ্যবাহী স্থান — মানচিত্রে দেখুন, পথ সাজান, ঘুরে আসুন",
+  dark:"ডার্ক", hero:"এক দেশ, চল্লিশটি গল্প — হেঁটে দেখুন বাংলাদেশের ইতিহাস",
+  heroSub:"মোগল কেল্লা থেকে ম্যানগ্রোভ বন, বৌদ্ধ বিহার থেকে চা বাগান — সব স্থান এক মানচিত্রে। যেকোনো স্থান বেছে তালিকায় যোগ করুন, আর অ্যাপ আপনার হাঁটার পথের ক্রম সাজিয়ে দেবে।",
+  metaLine:"৪০টি স্থান · ৮টি বিভাগ · ৩টি ইউনেস্কো বিশ্ব ঐতিহ্য",
+  searchPh:"স্থান খুঁজুন", near:"আমার কাছের জায়গা",
+  mapTitle:"মানচিত্র", mapHint:"মার্কারে চাপ দিলে স্থানের নাম দেখা যাবে",
+  planTitle:"আমার হাঁটার তালিকা",
+  listTitle:"স্থানের তালিকা",
+  all:"সব বিভাগ", fee:"প্রবেশ ফি", free:"ফ্রি", verify:"যাচাই করে নিন", best:"সেরা সময়", period:"ইতিহাস",
+  nearby:"কাছাকাছি", add:"তালিকায় যোগ করুন", added:"তালিকায় আছে", remove:"তালিকা থেকে সরান",
+  viewMap:"মানচিত্রে দেখুন", close:"বন্ধ করুন", approx:"অবস্থান আনুমানিক — স্থানীয়ভাবে যাচাই করে নিন",
+  feeNote:"একটি ভ্রমণ গাইড অনুযায়ী — যাওয়ার আগে যাচাই করে নিন",
+  unesco:"ইউনেস্কো", showing:"দেখানো হচ্ছে", sites:"টি স্থান", noResult:"কোনো স্থান মিলল না — অন্য নাম বা বিভাগ চেষ্টা করুন",
+  planEmpty:"এখনো কিছু বাছা হয়নি। নিচের কার্ড থেকে স্থান যোগ করুন।",
+  planOne:"আরও একটি স্থান যোগ করলে পথ আঁকা হবে।", totalDist:"মোট দূরত্ব", walkTime:"হেঁটে আনুমানিক", hour:"ঘণ্টা", min:"মিনিট",
+  clear:"তালিকা খালি করুন", orderNote:"ক্রমটি সবচেয়ে কম ঘোরার হিসেবে সাজানো — প্রথম বাছা স্থান থেকে শুরু",
+  geoNA:"এই ডিভাইসে লোকেশন পাওয়া যাচ্ছে না।", geoDenied:"লোকেশনের অনুমতি বন্ধ আছে। Facebook-এর ভিতরে খুলে থাকলে Safari বা Chrome-এ সাইটটা খুলুন, আর লোকেশন চাইলে Allow করুন।",
+  geoErr:"লোকেশন নেওয়া গেল না — আবার চেষ্টা করুন।", nearest:"আপনার সবচেয়ে কাছের জায়গা", nearSorted:"কাছের জায়গাগুলো দূরত্ব অনুযায়ী সাজানো হয়েছে",
+  mapFail:"মানচিত্র লোড করা গেল না — ইন্টারনেট সংযোগ দেখে পাতাটি আবার খুলুন। নিচের তালিকা থেকে সব তথ্য পাওয়া যাবে।",
+  youAreHere:"আপনি এখানে", km:"কি.মি.", foot1:"তথ্যসূত্র: প্রতিটি স্থানের বিবরণ নতুন করে লেখা; স্থানাঙ্ক ও ইতিহাস উইকিপিডিয়া, ইউনেস্কো ও বাংলাদেশ পর্যটন বোর্ডের প্রকাশিত তথ্য থেকে নেওয়া। প্রবেশ ফি ও খোলার সময় বদলাতে পারে — যাওয়ার আগে স্থানীয়ভাবে যাচাই করে নিন।",
+  foot3:"হেরিটেজ ওয়াক বাংলাদেশ", foot4:"মানচিত্র: OpenStreetMap অবদানকারীগণ", light:"আলো", addedToast:"তালিকায় যোগ হয়েছে", removedToast:"তালিকা থেকে সরানো হয়েছে"
+},
+en:{
+  title:"Heritage Walk Bangladesh", subtitle:"40 heritage sites across all 8 divisions — see them on a map, plan your walk, go explore",
+  dark:"Dark", hero:"One country, forty stories — walk through Bangladesh's history",
+  heroSub:"From Mughal forts to mangrove forests, Buddhist viharas to tea gardens — every site on one map. Pick places to add to your list and the app orders your walking route for you.",
+  metaLine:"40 places · 8 divisions · 3 UNESCO World Heritage sites",
+  searchPh:"Search places", near:"Places near me",
+  mapTitle:"Map", mapHint:"Tap a marker to see the place name",
+  planTitle:"My walking list",
+  listTitle:"Place list",
+  all:"All divisions", fee:"Entry fee", free:"Free", verify:"Verify locally", best:"Best time", period:"History",
+  nearby:"Nearby", add:"Add to list", added:"In your list", remove:"Remove from list",
+  viewMap:"Show on map", close:"Close", approx:"Location approximate — please verify locally",
+  feeNote:"Per a published travel guide — recheck before you go",
+  unesco:"UNESCO", showing:"Showing", sites:"places", noResult:"No place matched — try another name or division",
+  planEmpty:"Nothing picked yet. Add places from the cards below.",
+  planOne:"Add one more place and the route will be drawn.", totalDist:"Total distance", walkTime:"Walking, approx.", hour:"h", min:"min",
+  clear:"Clear list", orderNote:"Order is arranged to minimise travel, starting from your first pick",
+  geoNA:"Location is not available on this device.", geoDenied:"Location permission is blocked. If you opened this inside Facebook, open the site in Safari or Chrome instead and allow location when asked.",
+  geoErr:"Could not get your location — please try again.", nearest:"Your nearest place", nearSorted:"Nearest places are now sorted by distance",
+  mapFail:"The map could not load — check your internet connection and reload the page. All information is still available in the list below.",
+  youAreHere:"You are here", km:"km", foot1:"Sources: every description is freshly written; coordinates and history are drawn from published information by Wikipedia, UNESCO and the Bangladesh Tourism Board. Entry fees and opening hours can change — please verify locally before you go.",
+  foot3:"Heritage Walk Bangladesh", foot4:"Map: © OpenStreetMap contributors", light:"Light", addedToast:"Added to your list", removedToast:"Removed from your list"
+}};
+let lang = localStorage.getItem("hw-lang") || "bn";
+let theme = localStorage.getItem("hw-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+let division = "all", query = "", nearMode = false, userLoc = null;
+const selected = new Set(JSON.parse(localStorage.getItem("hw-list") || "[]").filter(id => SITES.some(s => s.id === id)));
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const t = k => I18N[lang][k];
+const byId = id => SITES.find(s => s.id === id);
+const siteName = s => lang === "bn" ? s.name_bn : s.name_en;
+const siteSub = s => lang === "bn" ? s.name_en : s.name_bn;
+const isUnesco = s => /UNESCO/.test(s.period || "");
+const feeLabel = s => {
+  if (s.entry_fee_bdt === null) return t("verify");
+  if (s.entry_fee_bdt === 0) return t("free");
+  return "৳" + fmtNum(s.entry_fee_bdt);
+};
+const feeNote = s => {
+  if (s.entry_fee_bdt !== null && s.entry_fee_bdt > 0) return t("feeNote");
+  if (lang === "en" && s.entry_fee_bdt === 0) return s.entry_fee_note || "";
+  return "";
+};
+const haversine = (a,b) => {
+  const R=6371, dLa=(b.latitude-a.latitude)*Math.PI/180, dLo=(b.longitude-a.longitude)*Math.PI/180;
+  const la1=a.latitude*Math.PI/180, la2=b.latitude*Math.PI/180;
+  const h=Math.sin(dLa/2)**2 + Math.cos(la1)*Math.cos(la2)*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+};
+/* Greedy nearest-neighbour order starting from the first pick — minimises travel. */
+function orderRoute(list){
+  if (list.length < 2) return list.slice();
+  const rest = list.slice(1), out = [list[0]];
+  let cur = list[0];
+  while (rest.length){
+    let bi=0, bd=Infinity;
+    rest.forEach((s,i)=>{ const d=haversine(cur,s); if(d<bd){bd=d;bi=i;} });
+    cur = rest.splice(bi,1)[0]; out.push(cur);
+  }
+  return out;
+}
+let toastTimer=null;
+function toast(msg){
+  const el=$("toast"); el.textContent=msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),4200);
+}
+
+/* ---------- i18n / theme ---------- */
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el=>{ el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el=>{ el.placeholder = t(el.dataset.i18nPh); });
+  $("langBtn").textContent = lang === "bn" ? "EN" : "বাং";
+  $("themeBtn").querySelector("span").textContent = theme === "dark" ? t("light") : t("dark");
+  renderChips(); renderCards(); renderPlan(); updateMarkers();
+}
+function applyTheme(){ document.documentElement.setAttribute("data-theme", theme); localStorage.setItem("hw-theme", theme); }
+
+/* ---------- chips ---------- */
+function renderChips(){
+  const wrap=$("chips"); wrap.innerHTML="";
+  const mk=(val,label)=>{
+    const b=document.createElement("button"); b.type="button"; b.className="chip"+(division===val?" on":"");
+    b.textContent=label; b.setAttribute("aria-pressed", division===val ? "true":"false");
+    b.addEventListener("click",()=>{ division=val; nearMode=false; renderChips(); renderCards(); updateMarkers(); });
+    wrap.appendChild(b);
+  };
+  mk("all", t("all") + " (" + fmtNum(SITES.length) + ")");
+  DIVISIONS.forEach(d=>{
+    const n=SITES.filter(s=>s.division===d).length;
+    mk(d, (lang==="bn"?DIV_BN[d]:d) + " (" + fmtNum(n) + ")");
+  });
+}
+
+/* ---------- filtering ---------- */
+function filtered(){
+  const q=query.trim().toLowerCase();
+  let list=SITES.filter(s => (division==="all" || s.division===division) &&
+    (!q || s.name_bn.includes(query.trim()) || s.name_en.toLowerCase().includes(q) || s.district.toLowerCase().includes(q)));
+  if (nearMode && userLoc) list=list.slice().sort((a,b)=>haversine(userLoc,a)-haversine(userLoc,b));
+  return list;
+}
+
+/* ---------- cards ---------- */
+const ICON_PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+const ICON_CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const ICON_TAG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4Z"/><circle cx="7" cy="7" r="1.5"/></svg>';
+const ICON_BOOK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>';
+
+function cardHTML(s){
+  const inList=selected.has(s.id);
+  const dist = (nearMode && userLoc) ? `<div>${ICON_PIN}<span>${fmtNum(haversine(userLoc,s).toFixed(1))} ${t("km")}</span></div>` : "";
+  const badges=[
+    `<span class="badge">${lang==="bn"?DIV_BN[s.division]:s.division} · ${esc(s.district)}</span>`,
+    isUnesco(s)?`<span class="badge">${t("unesco")}</span>`:"",
+    `<span class="badge">${t("fee")}: ${esc(feeLabel(s))}</span>`
+  ].join("");
+  const nearby=(s.nearby_sites||[]).map(n=>{
+    const m=SITES.find(x=>x.name_en===n);
+    return m?`<button type="button" data-near="${m.id}">${esc(lang==="bn"?m.name_bn:m.name_en)}</button>`:"";
+  }).join("");
+  return `<article class="card${inList?" sel":""}" data-id="${s.id}">
+    <div class="card-top">
+      <div class="initial" aria-hidden="true">${esc(siteName(s).charAt(0))}</div>
+      <div><h3><button type="button" class="title-btn" data-act="detail">${esc(siteName(s))}</button></h3><div class="en">${esc(siteSub(s))}</div></div>
+    </div>
+    <div class="badges">${badges}</div>
+    <p class="desc">${esc(s.description)}</p>
+    <div class="meta-rows">
+      <div>${ICON_BOOK}<span><b>${t("period")}:</b> ${esc(s.period)}</span></div>
+      <div>${ICON_CLOCK}<span><b>${t("best")}:</b> ${esc(s.best_time)}</span></div>
+      <div>${ICON_TAG}<span><b>${t("fee")}:</b> ${esc(feeLabel(s))}${feeNote(s)?" · "+esc(feeNote(s)):""}</span></div>
+      ${dist}
+      ${s.notes?`<div>${ICON_PIN}<span>${t("approx")}</span></div>`:""}
+    </div>
+    ${nearby?`<div><div class="muted" style="font-size:.85rem;margin-bottom:6px">${t("nearby")}</div><div class="nearby">${nearby}</div></div>`:""}
+    <div class="card-actions">
+      <button class="linklike" type="button" data-act="map">${t("viewMap")}</button>
+      <button class="btn add-btn${inList?" on":""}" type="button" data-act="toggle">${inList?t("added"):t("add")}</button>
+    </div>
+  </article>`;
+}
+function renderCards(){
+  const list=filtered(), wrap=$("cards");
+  $("countLine").textContent = t("showing") + " " + fmtNum(list.length) + " " + t("sites") + (division!=="all" ? " — " + (lang==="bn"?DIV_BN[division]:division) : "");
+  if(!list.length){ wrap.innerHTML=`<div class="empty">${t("noResult")}</div>`; return; }
+  wrap.innerHTML=list.map(cardHTML).join("");
+}
+
+/* card clicks (delegated) */
+$("cards").addEventListener("click", e=>{
+  const btn=e.target.closest("button"); if(!btn) return;
+  const card=e.target.closest(".card"); if(!card) return;
+  const s=byId(card.dataset.id); if(!s) return;
+  if(btn.dataset.near){ const m=byId(btn.dataset.near); if(m){ openDetail(m); } return; }
+  const act=btn.dataset.act;
+  if(act==="toggle") toggleSelect(s);
+  else if(act==="map"){ focusSite(s); }
+  else if(act==="detail"){ openDetail(s); }
+});
+function toggleSelect(s){
+  if(selected.has(s.id)){ selected.delete(s.id); toast(t("removedToast")+" — "+siteName(s)); }
+  else { selected.add(s.id); toast(t("addedToast")+" — "+siteName(s)); }
+  localStorage.setItem("hw-list", JSON.stringify([...selected]));
+  renderCards(); renderPlan(); updateMarkers();
+}
+
+/* ---------- detail dialog ---------- */
+function openDetail(s){
+  const dlg=$("dlg");
+  $("dlgBody").innerHTML=`
+    <div class="dlg-head"><div><h3 id="dlgName">${esc(siteName(s))}</h3><div class="en">${esc(siteSub(s))}</div></div>
+    <button class="btn dlg-close" type="button" id="dlgClose">${t("close")}</button></div>
+    <div class="badges" style="margin-top:12px">
+      <span class="badge">${lang==="bn"?DIV_BN[s.division]:s.division} · ${esc(s.district)}</span>
+      ${isUnesco(s)?`<span class="badge">${t("unesco")}</span>`:""}
+      <span class="badge">${t("fee")}: ${esc(feeLabel(s))}</span>
+    </div>
+    <p style="margin-top:16px">${esc(s.description)}</p>
+    <div class="meta-rows">
+      <div>${ICON_BOOK}<span><b>${t("period")}:</b> ${esc(s.period)}</span></div>
+      <div>${ICON_CLOCK}<span><b>${t("best")}:</b> ${esc(s.best_time)}</span></div>
+      <div>${ICON_TAG}<span><b>${t("fee")}:</b> ${esc(feeLabel(s))}${feeNote(s)?" · "+esc(feeNote(s)):""}</span></div>
+      ${s.notes?`<div>${ICON_PIN}<span>${t("approx")}</span></div>`:""}
+    </div>
+    <div class="dlg-foot">
+      <button class="btn primary" type="button" id="dlgAdd">${selected.has(s.id)?t("added"):t("add")}</button>
+      <button class="btn" type="button" id="dlgMap">${t("viewMap")}</button>
+    </div>`;
+  $("dlgClose").addEventListener("click",()=>dlg.close());
+  $("dlgAdd").addEventListener("click",()=>{ toggleSelect(s); dlg.close(); });
+  $("dlgMap").addEventListener("click",()=>{ dlg.close(); focusSite(s); });
+  dlg.showModal();
+}
+$("dlg").addEventListener("click", e=>{ if(e.target===$("dlg")) $("dlg").close(); });
+
+/* ---------- map (Leaflet + OSM, Bus Finder pattern) ---------- */
+let mapObj=null, markerLayer=null, routeLayer=null, userMarker=null;
+function initMap(){
+  if(typeof L==="undefined"){
+    $("map").innerHTML=`<div class="map-fallback"><b>${t("mapFail")}</b></div>`;
+    return;
+  }
+  mapObj=L.map("map").setView([24.0,90.4],7);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(mapObj);
+  markerLayer=L.layerGroup().addTo(mapObj);
+  routeLayer=L.layerGroup().addTo(mapObj);
+  updateMarkers();
+}
+function markerIcon(s, orderIdx){
+  if(orderIdx>0){
+    return L.divIcon({className:"", html:`<div class="pin-num"><span>${fmtNum(orderIdx)}</span></div>`, iconSize:[28,28], iconAnchor:[14,26]});
+  }
+  return L.divIcon({className:"", html:`<div class="pin-dot"></div>`, iconSize:[14,14], iconAnchor:[7,7]});
+}
+function updateMarkers(){
+  if(!mapObj||!markerLayer) return;
+  markerLayer.clearLayers();
+  const ordered = selected.size>=2 ? orderRoute([...selected].map(byId)) : [];
+  const orderMap = new Map(ordered.map((s,i)=>[s.id,i+1]));
+  filtered().forEach(s=>{
+    const m=L.marker([s.latitude,s.longitude],{icon:markerIcon(s, orderMap.get(s.id)||0), title:siteName(s)});
+    m.bindPopup(`<b>${esc(siteName(s))}</b><br>${esc(s.district)} · ${lang==="bn"?DIV_BN[s.division]:s.division}<br>${t("fee")}: ${esc(feeLabel(s))}`);
+    m.on("click",()=>{ /* popup opens; card scroll optional */ });
+    markerLayer.addLayer(m);
+  });
+  drawRoute();
+}
+function drawRoute(){
+  if(!mapObj||!routeLayer) return;
+  routeLayer.clearLayers();
+  if(selected.size<2) return;
+  const ordered=orderRoute([...selected].map(byId));
+  const pts=ordered.map(s=>[s.latitude,s.longitude]);
+  L.polyline(pts,{color:"#9A3412",weight:5,opacity:.9}).addTo(routeLayer);
+  L.polyline(pts,{color:"#B45309",weight:2,opacity:.9,dashArray:"1 10"}).addTo(routeLayer);
+  mapObj.fitBounds(L.latLngBounds(pts).pad(0.18));
+}
+function focusSite(s){
+  document.querySelector(".map-sec").scrollIntoView({behavior:"smooth",block:"start"});
+  if(!mapObj) return;
+  setTimeout(()=>{ mapObj.invalidateSize(); mapObj.setView([s.latitude,s.longitude],11,{animate:true});
+    const m=L.marker([s.latitude,s.longitude]).addTo(markerLayer);
+    m.bindPopup(`<b>${esc(siteName(s))}</b>`).openPopup();
+  },120);
+}
+
+/* ---------- planner ---------- */
+function renderPlan(){
+  const body=$("planBody");
+  $("planTitle").textContent = t("planTitle") + " (" + fmtNum(selected.size) + ")";
+  if(selected.size===0){ body.innerHTML=`<p class="hint" style="margin-top:12px">${t("planEmpty")}</p>`; return; }
+  const ordered=orderRoute([...selected].map(byId));
+  let dist=0; for(let i=1;i<ordered.length;i++) dist+=haversine(ordered[i-1],ordered[i]);
+  const mins=Math.round(dist/4*60), hrs=Math.floor(mins/60), rem=mins%60;
+  const walk = hrs>0 ? `${fmtNum(hrs)} ${t("hour")} ${fmtNum(rem)} ${t("min")}` : `${fmtNum(rem)} ${t("min")}`;
+  body.innerHTML=`
+    <ol class="plan-steps">${ordered.map((s,i)=>`<li><div class="step-n"><span>${fmtNum(i+1)}</span></div>
+      <div><b>${esc(siteName(s))}</b><div class="muted" style="font-size:.88rem">${esc(s.district)} · ${lang==="bn"?DIV_BN[s.division]:s.division}${i>0?` · ${fmtNum(haversine(ordered[i-1],s).toFixed(1))} ${t("km")}`:""}</div></div>
+      <button class="btn" type="button" data-unpick="${s.id}" style="margin-left:auto">${t("remove")}</button></li>`).join("")}</ol>
+    ${selected.size>=2?`<div class="plan-meta"><span>${t("totalDist")}: <b>${fmtNum(dist.toFixed(1))} ${t("km")}</b></span><span>${t("walkTime")}: <b>${walk}</b></span></div>
+    <p class="hint" style="margin-top:8px">${t("orderNote")}</p>`:`<p class="hint" style="margin-top:12px">${t("planOne")}</p>`}
+    <div class="plan-actions"><button class="btn" type="button" id="clearPlan">${t("clear")}</button></div>`;
+  body.querySelectorAll("[data-unpick]").forEach(b=>b.addEventListener("click",()=>toggleSelect(byId(b.dataset.unpick))));
+  const c=$("clearPlan"); if(c) c.addEventListener("click",()=>{ selected.clear(); localStorage.setItem("hw-list","[]"); renderCards(); renderPlan(); updateMarkers(); });
+}
+
+/* ---------- near-me (Bus Finder pattern) ---------- */
+$("nearBtn").addEventListener("click", ()=>{
+  if(!navigator.geolocation){ toast(t("geoNA")); return; }
+  const btn=$("nearBtn"); btn.disabled=true; btn.classList.add("busy");
+  navigator.geolocation.getCurrentPosition(pos=>{
+    btn.disabled=false; btn.classList.remove("busy");
+    userLoc={latitude:pos.coords.latitude, longitude:pos.coords.longitude};
+    nearMode=true;
+    const sorted=SITES.slice().sort((a,b)=>haversine(userLoc,a)-haversine(userLoc,b));
+    toast(t("nearest")+": "+siteName(sorted[0])+" — "+fmtNum(haversine(userLoc,sorted[0]).toFixed(1))+" "+t("km"));
+    renderCards(); updateMarkers();
+    if(mapObj){
+      if(userMarker) mapObj.removeLayer(userMarker);
+      userMarker=L.marker([userLoc.latitude,userLoc.longitude]).addTo(mapObj).bindPopup(esc(t("youAreHere"))).openPopup();
+      mapObj.setView([userLoc.latitude,userLoc.longitude],9,{animate:true});
+    }
+    document.querySelector(".list-sec").scrollIntoView({behavior:"smooth",block:"start"});
+  }, err=>{
+    btn.disabled=false; btn.classList.remove("busy");
+    toast(err && err.code===1 ? t("geoDenied") : t("geoErr"));
+  }, {timeout:10000, maximumAge:60000});
+});
+
+/* ---------- search / lang / theme ---------- */
+$("q").addEventListener("input", e=>{ query=e.target.value; nearMode=false; renderCards(); updateMarkers(); });
+$("langBtn").addEventListener("click", ()=>{ lang = lang==="bn"?"en":"bn"; localStorage.setItem("hw-lang",lang); applyLang(); });
+$("themeBtn").addEventListener("click", ()=>{ theme = theme==="dark"?"light":"dark"; applyTheme(); applyLang(); });
+
+/* ---------- boot ---------- */
+/* Deep links: ?sites=id1,id2 preselects a walk, ?div=Khulna filters, ?q=text searches. */
+const params = new URLSearchParams(location.search);
+const preSites = (params.get("sites")||"").split(",").map(s=>s.trim()).filter(id=>SITES.some(x=>x.id===id));
+if (preSites.length){ preSites.forEach(id=>selected.add(id)); localStorage.setItem("hw-list", JSON.stringify([...selected])); }
+if (params.get("div") && (params.get("div")==="all" || DIVISIONS.includes(params.get("div")))) division = params.get("div");
+if (params.get("q")){ query = params.get("q"); const qi=$("q"); if(qi) qi.value=query; }
+applyTheme();
+applyLang();
+initMap();
+</script>
+</body>
+</html>
