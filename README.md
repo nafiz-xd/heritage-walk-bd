@@ -1,34 +1,36 @@
-# হেরিটেজ ওয়াক বাংলাদেশ — Heritage Walk Bangladesh
+# Heritage Walk Bangladesh
 
-বাংলাদেশের ৮ বিভাগের ৪০টি ঐতিহ্যবাহী স্থানের পরিকল্পক — মানচিত্র, খোঁজ, বিভাগ অনুযায়ী ছাঁকনি আর নিজের হাঁটার পথ সাজানোর টুল। একটাই ফাইল (`index.html`), GitHub Pages-এ main/root থেকে সরাসরি চলে।
+A planner for 40 heritage sites across Bangladesh's 8 divisions — with a map, search, division filters and a tool to plan your own walking route. A single file (`index.html`), runs directly from main/root on GitHub Pages.
 
-## যা আছে
+Live demo: https://nafiz-xd.github.io/heritage-walk-bd/
 
-- **৪০টি স্থান, ৮ বিভাগ** — ঢাকা, চট্টগ্রাম, খুলনা, রাজশাহী, বরিশাল, সিলেট, রংপুর, ময়মনসিংহ; প্রতি বিভাগে ৫টি করে। ৩টি ইউনেস্কো বিশ্ব ঐতিহ্য (সোমপুর মহাবিহার, ষাট গম্বুজ মসজিদ, সুন্দরবন) ব্যাজ দিয়ে চিহ্নিত।
-- **মানচিত্র (Leaflet + OpenStreetMap)** — সব স্থানের আসল স্থানাঙ্ক থেকে মার্কার। বাছা স্থানগুলো নম্বরসহ পিনে দেখায়।
-- **আমার কাছের জায়গা** — ব্রাউজারের geolocation API দিয়ে কাছের স্থান দূরত্ব অনুযায়ী সাজায়। অনুমতি বন্ধ থাকলে Bus Finder-এর মতো ভদ্র বার্তা দেয় (Facebook-এর ভিতরে খুলে থাকলে Safari/Chrome-এ খুলতে বলে)।
-- **হাঁটার পথ** — ২ বা তার বেশি স্থান বাছলে মানচিত্রে অ্যানিমেটেড পথ আঁকে; ক্রম nearest-neighbour হিসেবে সাজায় যাতে ঘোরাঘুরি কম হয়। মোট দূরত্ব (haversine) ও হেঁটে আনুমানিক সময় দেখায়। তালিকা localStorage-এ থাকে।
-- **খোঁজ ও ছাঁকনি** — নাম (বাংলা/ইংরেজি) বা জেলা দিয়ে খোঁজ, বিভাগের চিপ।
-- **বাংলা-প্রথম UI** — সব লেখা বাংলা অক্ষরে (Baloo Da 2 + Hind Siliguri); EN/BN টগল আছে।
-- **ডার্ক মোড** — আলাদা প্যালেট হিসেবে, সিস্টেম পছন্দ মেনে ডিফল্ট নেয়।
+## What's in it
 
-## সততার নোট (তথ্যের সীমা)
+- **40 sites, 8 divisions** — Dhaka, Chattogram, Khulna, Rajshahi, Barishal, Sylhet, Rangpur, Mymensingh; 5 in each division. The 3 UNESCO World Heritage sites (Somapura Mahavihara, Sixty Dome Mosque, Sundarbans) are marked with badges.
+- **Map (Leaflet + OpenStreetMap)** — markers from each site's real coordinates. Chosen sites show as numbered pins.
+- **Places near me** — uses the browser's geolocation API to sort sites by distance. If permission is off, it shows a polite message like Bus Finder (asks you to open it in Safari/Chrome if you opened it inside Facebook).
+- **Walking route** — pick 2 or more sites and it draws an animated route on the map; the order is arranged by nearest neighbour to keep backtracking low. Shows total distance (haversine) and estimated walking time. The list is kept in localStorage.
+- **Search & filter** — search by name (Bangla/English) or district, division chips.
+- **EN/BN toggle** — Bangla default, English available.
+- **Dark mode** — a separate palette, defaults to your system preference.
 
-- **প্রবেশ ফি:** ১৯টি স্থানের ফি যাচাই করা যায়নি — সেখানে **“যাচাই করে নিন”** দেখায়, কোনো সংখ্যা বানানো হয়নি। রাজশাহীর ৪টি স্থানের ফি (সোমপুর ৳১০০, মহাস্থানগড় ৳৫০, পুঠিয়া ৳২০, বাঘা ফ্রি) একটি ভ্রমণ গাইড থেকে নেওয়া — কার্ডে “যাওয়ার আগে যাচাই করে নিন” লেখা আছে।
-- **খোলার সময়** সংগ্রহ করা হয়নি — কোথাও সময় বানানো হয়নি।
-- **আনুমানিক অবস্থান:** ভিমরুলি ভাসমান বাজার ও বেগম রোকেয়া স্মৃতি কেন্দ্রের স্থানাঙ্ক নিয়ে উৎসগুলো দ্বিমত — কার্ডে “অবস্থান আনুমানিক” উল্লেখ আছে।
-- বিবরণগুলো নতুন করে লেখা; কোনো ওয়েবসাইট থেকে লম্বা লেখা বা ছবি কপি করা হয়নি।
+## Honesty notes (limits of the data)
 
-## ডিজাইন
+- **Entry fees:** fees for 19 sites could not be verified — those show **"verify locally"** and no number was made up. The 4 Rajshahi fees (Somapura ৳100, Mahasthangarh ৳50, Puthia ৳20, Bagha free) come from a travel guide — the cards say "verify before going".
+- **Opening hours** were not collected — no times were made up anywhere.
+- **Approximate locations:** sources disagree on the coordinates of Bhimruli Floating Market and Begum Rokeya Memorial Centre — the cards say "location approximate".
+- Descriptions are newly written; no long text or photos were copied from any website.
 
-- প্যালেট: টেরাকোটা ইটের রং `#9A3412` + ওকর `#B45309`, উষ্ণ কাগজের পটভূমি `#FFFBEB` (UI UX Pro Max colors.csv-এর টেরাকোটা পরিবার; teal `#0F766E` বা violet `#7C3AED` ব্যবহার করা হয়নি)।
-- ফন্ট: Baloo Da 2 (শিরোনাম) + Hind Siliguri (বডি)।
-- টোকেন-ভিত্তিক CSS, RAM কার্ড গ্রিড, `clamp()` ফ্লুইড টাইপ, শুধু transform/opacity অ্যানিমেশন, `transition: all` নেই।
+## Design
 
-## চালানো
+- Palette: terracotta brick `#9A3412` + ochre `#B45309`, warm paper background `#FFFBEB` (from the terracotta family in UI UX Pro Max colors.csv; teal `#0F766E` and violet `#7C3AED` were not used).
+- Fonts: Baloo Da 2 (headings) + Hind Siliguri (body).
+- Token-based CSS, RAM card grid, `clamp()` fluid type, only transform/opacity animation, no `transition: all`.
 
-`index.html` ব্রাউজারে খুললেই চলবে (মানচিত্রের টাইল আর ফন্টের জন্য ইন্টারনেট লাগে)। GitHub Pages: main ব্রাঞ্চের root থেকে serve করলেই হবে।
+## Running it
 
-## তথ্যসূত্র
+Open `index.html` in a browser (the map tiles and fonts need the internet). GitHub Pages: just serve it from the root of the main branch.
 
-`~/workspace/heritage-bangladesh/sites.json` (৪০টি স্থান, গবেষণা ২০২৬-১১-২৯) — উইকিপিডিয়া, ইউনেস্কো বিশ্ব ঐতিহ্য কেন্দ্র, বাংলাদেশ পর্যটন বোর্ড, Banglapedia ও ভ্রমণ গাইড থেকে যাচাই করা। বিস্তারিত অনিশ্চয়তা: `~/workspace/heritage-bangladesh/report.md`।
+## Sources
+
+Data: 40 sites, researched 2026-11-29 — verified from Wikipedia, UNESCO World Heritage Centre, Bangladesh Tourism Board, Banglapedia and travel guides.
